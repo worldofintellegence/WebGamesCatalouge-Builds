@@ -184,9 +184,9 @@ export const FLOW = { water: waterTex, fall: fallTex, river: riverTex };
   }
 
   g = waterTex.userData.g; rnd = seeded(13);
-  g.fillStyle = '#7dd3fc'; g.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 52; i++) {
-    g.strokeStyle = `rgba(255,255,255,${0.3 + rnd() * 0.42})`; g.lineWidth = 1.5 + rnd() * 2.5;
+  g.fillStyle = '#93c5fd'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 56; i++) {
+    g.strokeStyle = `rgba(255,255,255,${0.32 + rnd() * 0.45})`; g.lineWidth = 1.6 + rnd() * 2.4;
     const x = rnd() * 256, y = rnd() * 256, r = 10 + rnd() * 26;
     g.beginPath(); g.ellipse(x, y, r, r * 0.45, rnd() * 0.6, 0, Math.PI * (1 + rnd())); g.stroke();
   }
@@ -235,10 +235,10 @@ export const MAT = {
   plank: new THREE.MeshStandardMaterial({ map: woodTex, color: 0xffffff, roughness: 0.85 }),
   deck: new THREE.MeshStandardMaterial({ map: deckTex, color: 0xffffff, roughness: 0.85 }),
   rope: new THREE.MeshStandardMaterial({ color: 0xc9a36a, roughness: 1 }),
-  water: new THREE.MeshStandardMaterial({ map: waterTex, color: 0x38bdf8, roughness: 0.06, metalness: 0.15, transparent: true, opacity: 0.78, emissive: 0x0369a1, emissiveIntensity: 0.25, depthWrite: false }),
-  poolBed: new THREE.MeshStandardMaterial({ color: 0x0c4a6e, roughness: 1 }),
-  river: new THREE.MeshStandardMaterial({ map: riverTex, color: 0x0ea5e9, roughness: 0.08, metalness: 0.18, emissive: 0x075985, emissiveIntensity: 0.28 }),
-  fall: new THREE.MeshStandardMaterial({ map: fallTex, color: 0xe0f2fe, roughness: 0.25, transparent: true, opacity: 0.92, emissive: 0x7dd3fc, emissiveIntensity: 0.45, side: THREE.DoubleSide, depthWrite: false }),
+  water: new THREE.MeshStandardMaterial({ map: waterTex, color: 0x3b82f6, roughness: 0.08, metalness: 0.12, transparent: true, opacity: 0.8, emissive: 0x1d4ed8, emissiveIntensity: 0.36, depthWrite: false }),
+  poolBed: new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 1 }),
+  river: new THREE.MeshStandardMaterial({ map: riverTex, color: 0x2563eb, roughness: 0.1, metalness: 0.15, emissive: 0x1d4ed8, emissiveIntensity: 0.38 }),
+  fall: new THREE.MeshStandardMaterial({ map: fallTex, color: 0xeff6ff, roughness: 0.25, transparent: true, opacity: 0.92, emissive: 0x60a5fa, emissiveIntensity: 0.48, side: THREE.DoubleSide, depthWrite: false }),
   foam: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, transparent: true, opacity: 0.75, depthWrite: false }),
   // flames add light to what is behind them and skip tone mapping, so they stay a real fiery orange
   flame: new THREE.MeshBasicMaterial({ color: 0xff5a10, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
