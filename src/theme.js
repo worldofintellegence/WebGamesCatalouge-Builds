@@ -90,7 +90,7 @@ export const THEMES = {
       wood: 0x78350f, bark: 0x5c2d16, leaf: 0x4d7c0f, leaf2: 0x84cc16, grass: 0xd97706,
       rock: 0xc26d3a, cliff: 0xd97706, cliffDark: 0x9a3412, slab: 0xfde68a,
       rail: 0xf59e0b, railDark: 0x9a3412,
-      water: 0xffffff, river: 0xeaf2f5, poolBed: 0x7c6248, fall: 0xffffff, foam: 0xffffff,
+      water: 0x38bdf8, river: 0x0ea5e9, poolBed: 0x0369a1, fall: 0xe0f2fe, foam: 0xffffff,
       gem: [0xf43f5e, 0xe11d48],
     },
   },
