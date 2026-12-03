@@ -108,7 +108,7 @@ function newRun() {
   player.reset();
   run = {
     segI: 0, s: 2, x: 0, lane: 1, y: 0, vy: 0, slideT: 0, slideQueued: false, jumpBufT: 0, coyoteT: COYOTE_TIME, airJumps: 1,
-    speed: START_SPEED, t: 0, dist: 0, coins: 0, bonusScore: 0, combo: 0, comboT: 0, comboMult: 1, yaw: 0,
+    speed: START_SPEED, t: 0, dist: 0, coins: 0, bonusScore: 0, combo: 0, comboT: 0, comboMult: 1, feverT: 0, nextMile: 250, yaw: 0,
     stumbleT: 0, introT: 2.6, chaseD: 5.4, falling: false, pendingTurn: null, pendingT: 0,
     dead: false, deadT: 0, reason: '', launch: 0, mult: 1, vel: 0,
     trail: Array.from({ length: TRAIL_N }, () => ({ d: 0, x: 0, y: 0, z: 0, yaw: 0 })), trailHead: 0, trailCount: 0,
@@ -570,10 +570,23 @@ function step(dt) {
     ui.message(`🏅 Daily challenge done! +${DAILY_REWARD} coins`, 2200);
   }
 
-  // coin combo decay
+  // coin combo & fever decay
+  if (r.feverT > 0) r.feverT = Math.max(0, r.feverT - dt);
   if (r.comboT > 0) {
     r.comboT -= dt;
     if (r.comboT <= 0) { r.combo = 0; r.comboMult = 1; }
+  }
+
+  // distance milestones every 250 m
+  if (!r.dead && r.dist >= r.nextMile) {
+    const bonus = 50;
+    r.coins += bonus;
+    r.bonusScore += 100;
+    ui.bumpCoins();
+    audio.sfx('power');
+    fx.powerBurst(tmp2.copy(player.root.position).setY(player.root.position.y + 1.2), [1, 0.85, 0.2]);
+    ui.message(`🏆 ${r.nextMile}m MILESTONE! +${bonus} 🪙`, 1500);
+    r.nextMile += 250;
   }
 
   // chaser timing
@@ -589,8 +602,15 @@ function takeCoin(c) {
   c.taken = true; c.mesh.visible = false;
   run.combo = (run.combo || 0) + 1;
   run.comboT = 2.0;
+  const prevMult = run.comboMult || 1;
   run.comboMult = Math.min(5, 1 + Math.floor(run.combo / 6));
-  const coinVal = 1 + (Save.data.upg.coinmult || 0);
+  if (run.comboMult === 5 && prevMult < 5) {
+    run.feverT = 6.0;
+    audio.sfx('power');
+    ui.message('🔥 FEVER MODE! 2× COINS!', 1400);
+  }
+  const feverMult = run.feverT > 0 ? 2 : 1;
+  const coinVal = (1 + (Save.data.upg.coinmult || 0)) * feverMult;
   run.coins += coinVal;
   if (run.comboMult > 1) run.bonusScore += 10 * (run.comboMult - 1);
   ui.bumpCoins();
@@ -647,7 +667,7 @@ function runEffects(dt) {
   const seg = world.get(run.segI), wet = seg.water && run.s > seg.water.s0 && run.s < seg.water.s1 && world.flow;
   if (run.mode === 'run' && run.y < 0.02 && !run.falling) wet ? fx.splash(dt, p, back) : fx.trail(dt, p, back, run.slideT > 0);
   else if (run.mode === 'cart') fx.railSparks(p);
-  if (run.pw.boost > 0) fx.boostTrail(p, back);
+  if (run.pw.boost > 0 || run.feverT > 0) fx.boostTrail(p, back);
   // sparks rising from fire pits near the runner
   if ((run.sparkT = (run.sparkT || 0) - dt) <= 0) {
     run.sparkT = 0.06;
