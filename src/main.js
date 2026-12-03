@@ -808,8 +808,8 @@ function frame(now) {
     placePlayer(dt);
   }
   if (run) {
-    player.animate(dt, { speed: state === 'start' || state === 'shop' ? 6 : run.vel, sliding: run.slideT > 0, airborne: run.y > 0.05 && run.mode === 'run',
-      dead: run.dead && !run.falling, mode: run.mode, shield: run.pw.shield > 0, boost: run.pw.boost > 0 });
+    player.animate(dt, { speed: state === 'start' || state === 'shop' ? 6 : run.vel, vy: run.vy, sliding: run.slideT > 0, airborne: run.y > 0.05 && run.mode === 'run',
+      doubleJump: run.airJumps === 0 && run.y > 0.2 && run.mode === 'run', dead: run.dead && !run.falling, mode: run.mode, shield: run.pw.shield > 0, boost: run.pw.boost > 0 });
     placeChaser(dt);
     runEffects(dt);
     if (state !== 'paused') { fx.update(dt, camera.position); world.animate(dt); }

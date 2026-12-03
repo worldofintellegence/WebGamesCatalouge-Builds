@@ -265,27 +265,77 @@ export class Player {
       limbs(0.35, 0.1, -0.2, -0.75, -0.6, 0.8, 0.3, 1.2);
       return;
     }
-    this.pose.rotation.x = L(this.pose.rotation.x, st.airborne ? -0.12 : -0.1, dt * 12);   // slight forward lean
-    this.pose.position.y = L(this.pose.position.y, 0, dt * 18);
+    this.pose.rotation.x = L(this.pose.rotation.x, st.airborne ? -0.14 : (-0.15 - Math.min(0.12, st.speed * 0.004)), 1 - Math.exp(-12 * dt));   // athletic forward sprint lean
+    this.pose.position.y = L(this.pose.position.y, 0, 1 - Math.exp(-18 * dt));
     if (st.airborne) {
-      // tucked jump: one knee up, arms forward and up
-      limbs(1.1, -0.5, -1.4, -0.9, 1.9, -0.6, 0.6, 1.1);
-    } else {
-      // running: knees fold on the back swing, elbows bent, arms swing opposite to the legs.
-      // The swing grows with speed (a jog at low speed, a full sprint at top speed), and joints ease
-      // toward the pose instead of snapping, so leaving a jump or a slide blends smoothly.
-      const amp = Math.min(1, st.speed / 8) * (0.7 + Math.min(0.3, st.speed * 0.012));
-      const kl = 0.2 + Math.max(0, -Math.sin(this.phase - 0.6)) * 1.5 * amp, kr = 0.2 + Math.max(0, Math.sin(this.phase - 0.6)) * 1.5 * amp;
-      const dip = this.landT > 0 ? Math.sin((this.landT / 0.22) * Math.PI) : 0;
-      const kk = Math.min(1, dt * 24);
+      // Dynamic human jump pose: driven by vertical velocity (rising knee drive -> landing prep)
+      const up = THREE.MathUtils.clamp((st.vy || 0) / 9.6, -1, 1);
+      const kk = 1 - Math.exp(-16 * dt);
       const ease = (o, x) => { o.rotation.x += (x - o.rotation.x) * kk; };
-      ease(this.legL, sw * 0.95 * amp + dip * 0.35); ease(this.legR, -sw * 0.95 * amp + dip * 0.35);
-      ease(this.kneeL, -kl - dip * 0.7); ease(this.kneeR, -kr - dip * 0.7);
-      ease(this.armL, -sw * 0.8 * amp); ease(this.armR, sw * 0.8 * amp);
-      ease(this.elbowL, 1.25 - sw * 0.2 * amp); ease(this.elbowR, 1.25 + sw * 0.2 * amp);
-      this.body.position.y = Math.abs(Math.cos(this.phase)) * 0.06 * amp - dip * 0.12;
-      this.pose.position.y = -dip * 0.1;
-      this.body.rotation.y = sw * 0.08 * amp;   // shoulders twist with the stride
+      ease(this.legL, 0.65 + up * 0.45);
+      ease(this.legR, -0.35 + up * 0.2);
+      ease(this.kneeL, -0.95 - Math.max(0, up) * 0.55);
+      ease(this.kneeR, -0.45 - Math.max(0, up) * 0.45);
+      ease(this.armL, 1.35 + up * 0.55);
+      ease(this.armR, -0.55 + up * 0.45);
+      ease(this.elbowL, 0.85);
+      ease(this.elbowR, 1.15);
+      this.body.rotation.y = L(this.body.rotation.y, 0.12, kk);
+      this.body.rotation.z = L(this.body.rotation.z, 0, kk);
+      this.pose.rotation.y = L(this.pose.rotation.y, 0, kk);
+      this.pose.position.x = L(this.pose.position.x, 0, kk);
+      this.head.rotation.y = L(this.head.rotation.y, -0.08, kk);
+      if (st.doubleJump) {
+        this.pose.rotation.x -= dt * 11.5; // crisp mid-air front flip on double jump
+      }
+    } else {
+      // Realistic human sprint biomechanics:
+      // 1) Forward knee drive + straight-leg foot strike + deep heel kick-back
+      // 2) Pelvis & upper torso counter-rotation + subtle hip weight shift
+      // 3) Bent-elbow arm pump swinging slightly inward toward chest + stabilized head
+      const amp = Math.min(1.05, st.speed / 8) * (0.72 + Math.min(0.32, st.speed * 0.012));
+      const pL = this.phase;
+      const pR = this.phase + Math.PI;
+      const gait = (ph) => {
+        const s = Math.sin(ph);
+        const c = Math.cos(ph);
+        // Hip flexes higher on forward swing, extends cleanly on push-off
+        const hip = (s > 0 ? s * 1.05 : s * 0.82) * amp;
+        // Knee bends sharply during recovery kick-back (c < 0) and knee-lift (s > 0.3), straightens for foot-strike
+        const kick = Math.max(0, -c) * 1.48;
+        const lift = Math.max(0, s - 0.15) * 0.72;
+        const knee = 0.14 + (kick + lift) * amp;
+        return { hip, knee };
+      };
+      const gL = gait(pL), gR = gait(pR);
+      const dip = this.landT > 0 ? Math.sin((this.landT / 0.22) * Math.PI) : 0;
+      const kk = 1 - Math.exp(-26 * dt);
+      const ease = (o, x) => { o.rotation.x += (x - o.rotation.x) * kk; };
+
+      ease(this.legL, gL.hip + dip * 0.35);
+      ease(this.legR, gR.hip + dip * 0.35);
+      ease(this.kneeL, -gL.knee - dip * 0.75);
+      ease(this.kneeR, -gR.knee - dip * 0.75);
+
+      // Opposite arm pump with natural inward angle toward midline
+      ease(this.armL, -sw * 0.88 * amp);
+      ease(this.armR, sw * 0.88 * amp);
+      ease(this.elbowL, 1.42 - sw * 0.28 * amp);
+      ease(this.elbowR, 1.42 + sw * 0.28 * amp);
+      this.armL.rotation.z += (-0.14 - Math.max(0, -sw) * 0.1 * amp - this.armL.rotation.z) * kk;
+      this.armR.rotation.z += (0.14 + Math.max(0, sw) * 0.1 * amp - this.armR.rotation.z) * kk;
+
+      // Natural vertical stride bounce, hip weight shift & counter-rotation
+      const bounce = Math.abs(Math.cos(this.phase)) * 0.075 * amp;
+      this.body.position.y = bounce - dip * 0.13;
+      this.pose.position.y = -dip * 0.08;
+      this.pose.position.x += (sw * 0.026 * amp - this.pose.position.x) * kk;
+      this.pose.rotation.y += (-sw * 0.08 * amp - this.pose.rotation.y) * kk;
+      this.body.rotation.y += (sw * 0.15 * amp - this.body.rotation.y) * kk;
+      this.body.rotation.z += (-sw * 0.05 * amp - this.body.rotation.z) * kk;
+      // Head counter-rotates slightly to stay locked on the path ahead
+      this.head.rotation.y += (-sw * 0.09 * amp - this.head.rotation.y) * kk;
+      this.head.rotation.x += (0.12 - this.head.rotation.x) * kk;
     }
   }
 
