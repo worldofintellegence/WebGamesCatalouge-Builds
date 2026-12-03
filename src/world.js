@@ -516,8 +516,10 @@ export class World {
     const P = this.pools, W = PATH_HALF * 2, len = s1 - s0;
     place(seg, P.box.get(MAT.poolBed), (s0 + s1) / 2, 0, -0.75, W, 0.7, len);
     for (let i = 0; i < 6; i++) place(seg, P.ball.get(MAT.rock), s0 + 0.8 + Math.random() * (len - 1.6), (Math.random() - 0.5) * (W - 1), -0.4, 0.5 + Math.random() * 0.6, 0.25, 0.5 + Math.random() * 0.5);
-    place(seg, P.plane.get(MAT.water), (s0 + s1) / 2, 0, -0.08, W, len, 1, -Math.PI / 2);
+    place(seg, P.plane.get(MAT.water), (s0 + s1) / 2, 0, -0.06, W, len, 1, -Math.PI / 2);
     for (const s of [s0, s1]) place(seg, P.box.get(MAT.railDark), s, 0, -0.1, W, 0.16, 0.2);   // stone lips
+    place(seg, P.box.get(MAT.foam), s0 + 0.16, 0, -0.04, W * 0.94, 0.04, 0.22).castShadow = false;
+    place(seg, P.box.get(MAT.foam), s1 - 0.16, 0, -0.04, W * 0.94, 0.04, 0.22).castShadow = false;
   }
 
   // A waterfall pouring off a mossy cliff beside the path into a pond on the jungle floor.
