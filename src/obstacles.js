@@ -184,18 +184,21 @@ export const FLOW = { water: waterTex, fall: fallTex, river: riverTex };
   }
 
   g = waterTex.userData.g; rnd = seeded(13);
-  g.fillStyle = '#93c5fd'; g.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 56; i++) {
-    g.strokeStyle = `rgba(255,255,255,${0.32 + rnd() * 0.45})`; g.lineWidth = 1.6 + rnd() * 2.4;
+  g.clearRect(0, 0, 256, 256);
+  g.fillStyle = 'rgba(255,255,255,0.10)'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 64; i++) {
+    g.strokeStyle = `rgba(255,255,255,${0.18 + rnd() * 0.35})`; g.lineWidth = 1.2 + rnd() * 2.0;
     const x = rnd() * 256, y = rnd() * 256, r = 10 + rnd() * 26;
     g.beginPath(); g.ellipse(x, y, r, r * 0.45, rnd() * 0.6, 0, Math.PI * (1 + rnd())); g.stroke();
   }
   waterTex.wrapS = waterTex.wrapT = THREE.RepeatWrapping; waterTex.repeat.set(2, 2);
 
   g = fallTex.userData.g; rnd = seeded(17);
-  const fg = g.createLinearGradient(0, 0, 128, 0); fg.addColorStop(0, '#bae6fd'); fg.addColorStop(0.5, '#ffffff'); fg.addColorStop(1, '#bae6fd');
+  g.clearRect(0, 0, 128, 256);
+  const fg = g.createLinearGradient(0, 0, 128, 0);
+  fg.addColorStop(0, 'rgba(255,255,255,0.18)'); fg.addColorStop(0.5, 'rgba(255,255,255,0.65)'); fg.addColorStop(1, 'rgba(255,255,255,0.18)');
   g.fillStyle = fg; g.fillRect(0, 0, 128, 256);
-  for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(${rnd() < 0.6 ? '125,211,252' : '255,255,255'},${0.25 + rnd() * 0.5})`; g.fillRect(rnd() * 128, rnd() * 256, 1 + rnd() * 3, 20 + rnd() * 70); }
+  for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(255,255,255,${0.18 + rnd() * 0.55})`; g.fillRect(rnd() * 128, rnd() * 256, 1 + rnd() * 2.5, 20 + rnd() * 70); }
   fallTex.wrapS = fallTex.wrapT = THREE.RepeatWrapping; fallTex.repeat.set(2, 1);
 
   g = pineTex.userData.g; rnd = seeded(19);
@@ -235,10 +238,10 @@ export const MAT = {
   plank: new THREE.MeshStandardMaterial({ map: woodTex, color: 0xffffff, roughness: 0.85 }),
   deck: new THREE.MeshStandardMaterial({ map: deckTex, color: 0xffffff, roughness: 0.85 }),
   rope: new THREE.MeshStandardMaterial({ color: 0xc9a36a, roughness: 1 }),
-  water: new THREE.MeshStandardMaterial({ map: waterTex, color: 0x3b82f6, roughness: 0.08, metalness: 0.12, transparent: true, opacity: 0.8, emissive: 0x1d4ed8, emissiveIntensity: 0.36, depthWrite: false }),
-  poolBed: new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 1 }),
-  river: new THREE.MeshStandardMaterial({ map: riverTex, color: 0x2563eb, roughness: 0.1, metalness: 0.15, emissive: 0x1d4ed8, emissiveIntensity: 0.38 }),
-  fall: new THREE.MeshStandardMaterial({ map: fallTex, color: 0xeff6ff, roughness: 0.25, transparent: true, opacity: 0.92, emissive: 0x60a5fa, emissiveIntensity: 0.48, side: THREE.DoubleSide, depthWrite: false }),
+  water: new THREE.MeshStandardMaterial({ map: waterTex, color: 0xffffff, roughness: 0.04, metalness: 0.28, transparent: true, opacity: 0.42, emissive: 0x000000, emissiveIntensity: 0, depthWrite: false }),
+  poolBed: new THREE.MeshStandardMaterial({ color: 0x6b5e52, roughness: 0.95 }),
+  river: new THREE.MeshStandardMaterial({ map: riverTex, color: 0xeaf2f5, roughness: 0.05, metalness: 0.25, transparent: true, opacity: 0.52, emissive: 0x000000, emissiveIntensity: 0, depthWrite: false }),
+  fall: new THREE.MeshStandardMaterial({ map: fallTex, color: 0xffffff, roughness: 0.2, transparent: true, opacity: 0.78, emissive: 0xffffff, emissiveIntensity: 0.14, side: THREE.DoubleSide, depthWrite: false }),
   foam: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, transparent: true, opacity: 0.75, depthWrite: false }),
   // flames add light to what is behind them and skip tone mapping, so they stay a real fiery orange
   flame: new THREE.MeshBasicMaterial({ color: 0xff5a10, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
