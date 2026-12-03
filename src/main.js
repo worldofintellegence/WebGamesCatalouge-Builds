@@ -21,8 +21,10 @@ const ACCEL = 0.17;          // speed gained per second of running
 const JUMP_V = 9.6;
 const GRAVITY = 28;
 const SLIDE_TIME = 0.75;
-const LANE_TIME = 0.075;     // lane change easing (seconds to cover ~63% of the way); ~0.2 s in total
-const LANE_MIN_SPEED = 5;    // ...but never slower than this, so it always arrives cleanly
+const LANE_TIME = 0.062;     // snappy, silky lane change easing
+const LANE_MIN_SPEED = 6.0;  // ...but never slower than this, so it always arrives cleanly
+const JUMP_BUF_TIME = 0.14;  // buffered jump input before landing
+const COYOTE_TIME = 0.085;   // grace window when stepping onto a gap edge
 const STAND_H = 2.1, SLIDE_H = 0.95, CART_H = 1.6, HALF_W = 0.35, HALF_D = 0.35;
 const STUMBLE_TIME = 5;      // chaser stays this long after a stumble; a second stumble in that time is fatal
 const BOOST_MULT = 1.6;      // speed boost power-up
@@ -40,7 +42,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.12;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
@@ -101,7 +103,7 @@ function newRun() {
   world.reset();
   player.reset();
   run = {
-    segI: 0, s: 2, x: 0, lane: 1, y: 0, vy: 0, slideT: 0, slideQueued: false,
+    segI: 0, s: 2, x: 0, lane: 1, y: 0, vy: 0, slideT: 0, slideQueued: false, jumpBufT: 0, coyoteT: COYOTE_TIME,
     speed: START_SPEED, t: 0, dist: 0, coins: 0, yaw: 0,
     stumbleT: 0, introT: 2.6, chaseD: 5.4, falling: false, pendingTurn: null, pendingT: 0,
     dead: false, deadT: 0, reason: '', launch: 0, mult: 1, vel: 0,
@@ -235,9 +237,11 @@ function sideways(d) {
 
 function jump() {
   if (run.mode === 'zip') return;
-  if (run.y <= 0.001 && !run.falling) {
-    run.vy = JUMP_V; run.slideT = 0; run.slideQueued = false;
+  if ((run.y <= 0.001 || run.coyoteT > 0) && !run.falling) {
+    run.vy = JUMP_V; run.slideT = 0; run.slideQueued = false; run.jumpBufT = 0; run.coyoteT = 0;
     run.stats.jumps++; audio.sfx('jump');
+  } else {
+    run.jumpBufT = JUMP_BUF_TIME; // buffer jump so pressing slightly before landing still jumps cleanly
   }
 }
 
@@ -425,9 +429,22 @@ function step(dt) {
     r.vy -= GRAVITY * dt;
     r.y += r.vy * dt;
     const floorless = overGap && r.pw.boost <= 0;                                   // boost carries you over gaps
+    if (!floorless && r.y <= 0.001) r.coyoteT = COYOTE_TIME;
+    else if (r.coyoteT > 0) r.coyoteT = Math.max(0, r.coyoteT - dt);
+    if (r.jumpBufT > 0) r.jumpBufT = Math.max(0, r.jumpBufT - dt);
+
     if (!r.falling && r.y <= 0) {
       if (floorless) r.falling = true;
-      else { if (r.vy < -4 && r.mode === 'run') fx.landing(player.root.position, backDir()); r.y = 0; r.vy = 0; if (r.slideQueued) { r.slideT = SLIDE_TIME; r.slideQueued = false; r.stats.slides++; } }
+      else {
+        if (r.vy < -4 && r.mode === 'run') fx.landing(player.root.position, backDir());
+        r.y = 0; r.vy = 0;
+        if (r.jumpBufT > 0) {
+          r.vy = JUMP_V; r.slideT = 0; r.slideQueued = false; r.jumpBufT = 0; r.coyoteT = 0;
+          r.stats.jumps++; audio.sfx('jump');
+        } else if (r.slideQueued) {
+          r.slideT = SLIDE_TIME; r.slideQueued = false; r.stats.slides++;
+        }
+      }
     }
   }
   if (r.slideT > 0) r.slideT -= dt;
@@ -479,7 +496,7 @@ function step(dt) {
         // magnet: the coin flies to the runner
         c.pulled = true;
         tmp2.set(pos.x, pos.y + 1, pos.z);
-        c.mesh.position.lerp(tmp2, Math.min(1, dt * 12));
+        c.mesh.position.lerp(tmp2, 1 - Math.exp(-14 * dt));
         if (c.mesh.position.distanceTo(tmp2) < 0.8) takeCoin(c);
         continue;
       }
@@ -530,8 +547,8 @@ function placePlayer(dt) {
   while (d < -Math.PI) d += Math.PI * 2;
   // at a junction the body swings round over ~0.25 s and leans into the turn, like a runner cutting a corner
   run.yaw += d * (1 - Math.exp(-dt * 11));
-  // lean and look into a lane change, like a real runner
-  const vx = run.vx || 0, k = Math.min(1, dt * 12);
+  // lean and look into a lane change, like a real runner (frame-rate independent)
+  const vx = run.vx || 0, k = 1 - Math.exp(-14 * dt);
   const leanT = THREE.MathUtils.clamp(-vx * 0.014 + d * 0.32, -0.26, 0.26);
   run.lean = (run.lean || 0) + (leanT - (run.lean || 0)) * k;
   run.look = (run.look || 0) + (THREE.MathUtils.clamp(-vx * 0.022, -0.3, 0.3) - (run.look || 0)) * k;
@@ -591,28 +608,33 @@ function updateCamera(dt) {
   let d = seg.yaw - cam.yaw;
   while (d > Math.PI) d -= Math.PI * 2;
   while (d < -Math.PI) d += Math.PI * 2;
-  // the camera swings round a junction on a soft spring: it starts gently, follows, and settles without a jolt
-  const K = 4.2;
-  cam.yawV += (d * K * K - 2 * K * cam.yawV) * dt;
-  cam.yaw += cam.yawV * dt;
+  // the camera swings round a junction on a 2x sub-stepped critically-damped spring: silky at any frame rate
+  const K = 4.6, subDt = dt * 0.5;
+  for (let i = 0; i < 2; i++) {
+    let rem = seg.yaw - cam.yaw;
+    while (rem > Math.PI) rem -= Math.PI * 2;
+    while (rem < -Math.PI) rem += Math.PI * 2;
+    cam.yawV += (rem * K * K - 2 * K * cam.yawV) * subDt;
+    cam.yaw += cam.yawV * subDt;
+  }
   const fwx = -Math.sin(cam.yaw), fwz = -Math.cos(cam.yaw);
   const p = player.root.position, py = Math.max(-2, p.y);
-  // the camera follows lane changes only part of the way (and that offset itself eases, also through turns)
+  // the camera follows lane changes smoothly without jitter
   const sg = world.get(run.segI), cx = run.x * 0.55;
   tmp2.set(sg ? -sg.right.x * cx : 0, 0, sg ? -sg.right.z * cx : 0);
-  cam.off.lerp(tmp2, 1 - Math.exp(-dt * 6));
+  cam.off.lerp(tmp2, 1 - Math.exp(-dt * 9));
   const ox = cam.off.x, oz = cam.off.z;
   tmp.set(p.x + ox - fwx * 6.6, py + 4.4, p.z + oz - fwz * 6.6);
-  cam.pos.lerp(tmp, 1 - Math.exp(-dt * 9));
+  cam.pos.lerp(tmp, 1 - Math.exp(-dt * 13));
   camera.position.copy(cam.pos);
   const roll = fx.shakeOffset(shakeV);
   camera.position.add(shakeV);
   cam.look.set(p.x + ox * 0.5 + fwx * 8, py + 0.9, p.z + oz * 0.5 + fwz * 8);
   camera.lookAt(cam.look);
   if (roll) camera.rotateZ(roll);
-  // speed boost widens the view
+  // speed boost widens the view smoothly
   const fov = baseFov + (run.pw.boost > 0 ? 10 : 0);
-  if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 4); camera.updateProjectionMatrix(); }
+  if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * (1 - Math.exp(-6 * dt)); camera.updateProjectionMatrix(); }
   // keep the shadow box around the runner
   // the shadow box sits ~9 units ahead of the runner: shadows where the player looks, fewer objects to draw
   const sx = p.x + fwx * 9, sz = p.z + fwz * 9;
@@ -636,9 +658,9 @@ let last = performance.now(), smoothDt = 1 / 60, frameNo = 0;
 const pwList = [];
 function frame(now) {
   const frameMs = now - last;
-  const raw = Math.max(0, Math.min(0.05, frameMs / 1000));   // rAF time can be a bit before performance.now()
-  // smooth out the small jitter between frames (it makes motion look uneven); real changes pass through quickly
-  smoothDt = Math.abs(raw - smoothDt) > 0.02 ? raw : smoothDt + (raw - smoothDt) * 0.25;
+  const raw = Math.max(0, Math.min(0.04, frameMs / 1000));   // cap spike at 40ms
+  // smooth out tiny rAF jitter while letting real frame-rate shifts pass through quickly
+  smoothDt = Math.abs(raw - smoothDt) > 0.015 ? raw : smoothDt + (raw - smoothDt) * 0.3;
   const dt = fixedStep ? raw : smoothDt;
   adaptResolution(frameMs);
   last = now; frameNo++;

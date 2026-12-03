@@ -8,11 +8,11 @@ export const PRESETS = {
     plants: 0.45, farTrees: false, ahead: 5, fogScale: 0.75, particles: 0.5, clouds: 5,
   },
   medium: {
-    label: 'Medium', maxDpr: 1.25, minDpr: 0.7, shadows: true, shadowSize: 1024,
-    plants: 0.75, farTrees: true, ahead: 6, fogScale: 0.9, particles: 0.8, clouds: 9,
+    label: 'Medium', maxDpr: 1.5, minDpr: 0.75, shadows: true, shadowSize: 1024,
+    plants: 0.8, farTrees: true, ahead: 6, fogScale: 0.92, particles: 0.85, clouds: 9,
   },
   high: {
-    label: 'High', maxDpr: 1.5, minDpr: 0.75, shadows: true, shadowSize: 2048,
+    label: 'High', maxDpr: 1.75, minDpr: 0.85, shadows: true, shadowSize: 2048,
     plants: 1, farTrees: true, ahead: 6, fogScale: 1, particles: 1, clouds: 12,
   },
 };
