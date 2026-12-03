@@ -5,10 +5,12 @@ const KEY = 'jungleRuinsRunner.save';
 const DEFAULTS = {
   best: 0,
   bank: 0,                                    // coins kept between runs, spent in the shop
-  upg: { magnet: 0, shield: 0, boost: 0 },    // upgrade level 0..5 for each power-up
+  upg: { magnet: 0, shield: 0, boost: 0, coinmult: 0 }, // upgrade level 0..5
   muted: false,
   quality: 'auto',                            // graphics: 'auto' | 'low' | 'medium' | 'high'
-  theme: 'jungle',                            // map: 'jungle' | 'frozen'
+  theme: 'jungle',                            // map: 'jungle' | 'frozen' | 'canyon'
+  outfit: 'explorer',
+  unlockedOutfits: ['explorer'],
   daily: { date: '', done: false },
 };
 
@@ -17,7 +19,15 @@ export const POWER = {
   magnet: { name: 'Coin Magnet', icon: '🧲', base: 10, step: 2, desc: 'Pulls nearby coins to you' },
   shield: { name: 'Shield', icon: '🛡️', base: 12, step: 3, desc: 'Blocks one obstacle hit (not falls)' },
   boost: { name: 'Speed Boost', icon: '⚡', base: 5, step: 1, desc: 'Super fast and unstoppable' },
+  coinmult: { name: 'Coin Value', icon: '💎', base: 1, step: 1, desc: 'Increases coin value & combo bonus' },
 };
+
+export const OUTFITS = [
+  { id: 'explorer', name: 'Explorer', shirt: '#cdb98a', pants: '#5f6b55', trim: '#a9502a', price: 0, swatch: '#cdb98a' },
+  { id: 'arctic',   name: 'Arctic Scout', shirt: '#e0f2fe', pants: '#334155', trim: '#0ea5e9', price: 200, swatch: '#38bdf8' },
+  { id: 'golden',   name: 'Golden Hero', shirt: '#fde047', pants: '#78350f', trim: '#f59e0b', price: 450, swatch: '#facc15' },
+  { id: 'shadow',   name: 'Shadow Runner', shirt: '#334155', pants: '#0f172a', trim: '#f43f5e', price: 700, swatch: '#475569' },
+];
 export const MAX_LEVEL = 5;
 export const PRICES = [150, 300, 500, 800, 1200];
 export const duration = (kind, level) => POWER[kind].base + POWER[kind].step * level;

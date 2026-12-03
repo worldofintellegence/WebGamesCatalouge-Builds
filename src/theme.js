@@ -64,6 +64,36 @@ export const THEMES = {
       gem: [0x7fe0ff, 0x1aa6e0],   // [colour, emissive]
     },
   },
+  canyon: {
+    name: 'Sunset Canyon', icon: '🏜️',
+    sky: ['#9333ea', '#f97316', '#fdba74', '#fef3c7'],
+    sunGlow: { x: 0.5, y: 0.65, r: 0.45, color: '255,220,150' },
+    fog: [0xf6c28b, 26, 155],
+    hemi: [0xffe7c2, 0x7c2d12, 1.2],
+    sun: [0xffb347, 2.55],
+    exposure: 1.12,
+    peaks: [0xb45309, 0xf59e0b],
+    cloudPuff: 0xffedd5,
+    dust: [0.95, 0.72, 0.4],
+    snow: false,
+    flow: true,
+    tex: {
+      grout: ['#f59e0b', '#b45309'], groutLine: 'rgba(90,35,10,0.55)', tuft: 'rgba(217,119,6,0.85)',
+      stones: ['#fcd34d', '#fdba74', '#fb923c', '#eab308', '#f59e0b', '#fde68a'],
+      carved: { base: '#d97706', line: '#78350f', light: '#fde68a' },
+      cloud: { base: '#fed7aa', puff: 'rgba(255,247,237,0.82)', shade: 'rgba(180,83,9,0.22)' },
+      ground: { base: '#c26d3a', dark: 'rgba(120,45,15,0.45)', light: 'rgba(251,191,36,0.35)', soil: 'rgba(154,52,18,0.45)',
+        blades: ['rgba(217,119,6,0.7)', 'rgba(180,83,9,0.6)'], bits: ['#fbbf24', '#ea580c', '#9a3412', '#fef3c7'] },
+    },
+    mat: {
+      stone: 0xd97706, stone2: 0xb45309, stone3: 0xf59e0b, dark: 0x5c2d16, moss: 0x65a30d,
+      wood: 0x78350f, bark: 0x5c2d16, leaf: 0x4d7c0f, leaf2: 0x84cc16, grass: 0xd97706,
+      rock: 0xc26d3a, cliff: 0xd97706, cliffDark: 0x9a3412, slab: 0xfde68a,
+      rail: 0xf59e0b, railDark: 0x9a3412,
+      water: 0x2dd4bf, river: 0x14b8a6, poolBed: 0x0f766e, fall: 0x5eead4, foam: 0xccfbf1,
+      gem: [0xf43f5e, 0xe11d48],
+    },
+  },
 };
 
 // remember the jungle (default) colours so we can always go back

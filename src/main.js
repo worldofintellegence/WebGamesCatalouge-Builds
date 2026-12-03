@@ -6,7 +6,7 @@ import { Player, Chaser } from './player.js';
 import { Input } from './input.js';
 import { UI } from './ui.js';
 import { Audio } from './audio.js';
-import { Save, POWER, MAX_LEVEL, PRICES, duration, dailyChallenge, DAILY_REWARD } from './save.js';
+import { Save, POWER, OUTFITS, MAX_LEVEL, PRICES, duration, dailyChallenge, DAILY_REWARD } from './save.js';
 import { FX, O } from './fx.js';
 import { THEMES, applyTheme } from './theme.js';
 import { Models } from './assets.js';
@@ -58,6 +58,9 @@ sun.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, near: 1, far: 70 });   // centred ahead of the runner (see updateCamera)
 sun.shadow.bias = -0.0006;
 scene.add(sun, sun.target);
+const rim = new THREE.DirectionalLight(0xa5f3fc, 0.65);
+rim.position.set(-10, 12, -14);
+scene.add(rim);
 
 let baseFov = 62;
 function resize() {
@@ -76,6 +79,7 @@ resize();
 
 const world = new World(scene);
 const player = new Player(scene);
+player.setOutfit(OUTFITS.find(o => o.id === Save.data.outfit) || OUTFITS[0]);
 const chaser = new Chaser(scene);
 fx = new FX(scene);
 fx.setView(camera, window.innerHeight);
@@ -103,8 +107,8 @@ function newRun() {
   world.reset();
   player.reset();
   run = {
-    segI: 0, s: 2, x: 0, lane: 1, y: 0, vy: 0, slideT: 0, slideQueued: false, jumpBufT: 0, coyoteT: COYOTE_TIME,
-    speed: START_SPEED, t: 0, dist: 0, coins: 0, yaw: 0,
+    segI: 0, s: 2, x: 0, lane: 1, y: 0, vy: 0, slideT: 0, slideQueued: false, jumpBufT: 0, coyoteT: COYOTE_TIME, airJumps: 1,
+    speed: START_SPEED, t: 0, dist: 0, coins: 0, bonusScore: 0, combo: 0, comboT: 0, comboMult: 1, yaw: 0,
     stumbleT: 0, introT: 2.6, chaseD: 5.4, falling: false, pendingTurn: null, pendingT: 0,
     dead: false, deadT: 0, reason: '', launch: 0, mult: 1, vel: 0,
     trail: Array.from({ length: TRAIL_N }, () => ({ d: 0, x: 0, y: 0, z: 0, yaw: 0 })), trailHead: 0, trailCount: 0,
@@ -146,6 +150,7 @@ const ui = new UI({
   menu: () => { state = 'start'; newRun(); refreshStart(); ui.show('scrStart'); },
   shop: () => { audio.unlock(); audio.sfx('click'); state = 'shop'; renderShop(); ui.show('scrShop'); },
   buy: kind => buyUpgrade(kind),
+  outfit: id => selectOutfit(id),
   theme: id => setTheme(id),
   quality: () => cycleQuality(),
   mute: () => toggleMute(),
@@ -160,10 +165,41 @@ const ui = new UI({
 });
 
 function renderShop() {
-  ui.shop({ bank: Save.data.bank, items: Object.keys(POWER).map(k => {
-    const lvl = Save.data.upg[k];
-    return { kind: k, ...POWER[k], level: lvl, max: MAX_LEVEL, now: duration(k, lvl), next: lvl < MAX_LEVEL ? duration(k, lvl + 1) : null, price: lvl < MAX_LEVEL ? PRICES[lvl] : null };
-  }) });
+  ui.shop({
+    bank: Save.data.bank,
+    outfits: OUTFITS.map(o => ({
+      ...o,
+      unlocked: Save.data.unlockedOutfits.includes(o.id),
+      equipped: Save.data.outfit === o.id,
+    })),
+    items: Object.keys(POWER).map(k => {
+      const lvl = Save.data.upg[k];
+      return { kind: k, ...POWER[k], level: lvl, max: MAX_LEVEL, now: duration(k, lvl), next: lvl < MAX_LEVEL ? duration(k, lvl + 1) : null, price: lvl < MAX_LEVEL ? PRICES[lvl] : null };
+    })
+  });
+}
+
+function selectOutfit(id) {
+  const o = OUTFITS.find(x => x.id === id);
+  if (!o) return;
+  if (Save.data.unlockedOutfits.includes(id)) {
+    Save.data.outfit = id;
+    Save.save();
+    player.setOutfit(o);
+    audio.sfx('click');
+    renderShop();
+  } else if (Save.data.bank >= o.price) {
+    Save.data.bank -= o.price;
+    Save.data.unlockedOutfits.push(id);
+    Save.data.outfit = id;
+    Save.save();
+    player.setOutfit(o);
+    audio.sfx('buy');
+    renderShop();
+  } else {
+    ui.message(`Need ${o.price - Save.data.bank} more coins`, 1100);
+    audio.sfx('stumble');
+  }
 }
 
 function buyUpgrade(kind) {
@@ -238,8 +274,14 @@ function sideways(d) {
 function jump() {
   if (run.mode === 'zip') return;
   if ((run.y <= 0.001 || run.coyoteT > 0) && !run.falling) {
-    run.vy = JUMP_V; run.slideT = 0; run.slideQueued = false; run.jumpBufT = 0; run.coyoteT = 0;
+    run.vy = JUMP_V; run.slideT = 0; run.slideQueued = false; run.jumpBufT = 0; run.coyoteT = 0; run.airJumps = 1;
     run.stats.jumps++; audio.sfx('jump');
+  } else if (run.mode === 'run' && run.airJumps > 0 && !run.falling) {
+    run.airJumps--;
+    run.vy = JUMP_V * 0.92;
+    run.slideT = 0; run.jumpBufT = 0;
+    run.stats.jumps++; audio.sfx('jump');
+    fx.powerBurst(tmp2.copy(player.root.position).setY(player.root.position.y + 0.5), [0.4, 0.9, 1]);
   } else {
     run.jumpBufT = JUMP_BUF_TIME; // buffer jump so pressing slightly before landing still jumps cleanly
   }
@@ -344,7 +386,7 @@ function revive() {
 
 function endRun() {
   state = 'over';
-  const score = Math.floor(run.dist + run.coins * 10);
+  const score = Math.floor(run.dist + run.coins * 10 + (run.bonusScore || 0));
   const isBest = score > Save.data.best;
   if (isBest) Save.data.best = score;
   Save.data.bank += run.coins;                       // coins go into the bank for the shop
@@ -437,7 +479,7 @@ function step(dt) {
       if (floorless) r.falling = true;
       else {
         if (r.vy < -4 && r.mode === 'run') fx.landing(player.root.position, backDir());
-        r.y = 0; r.vy = 0;
+        r.y = 0; r.vy = 0; r.airJumps = 1;
         if (r.jumpBufT > 0) {
           r.vy = JUMP_V; r.slideT = 0; r.slideQueued = false; r.jumpBufT = 0; r.coyoteT = 0;
           r.stats.jumps++; audio.sfx('jump');
@@ -471,7 +513,14 @@ function step(dt) {
   if (r.pw.boost <= 0 && r.invulnT <= 0) {
     const pb = playerBox(r.x, boxA), prevBox = playerBox(prevX, boxB);
     for (const o of cur.obstacles) {
-      if (!boxesOverlap(pb, o.box)) continue;
+      if (!boxesOverlap(pb, o.box)) {
+        if (!o.nearMissed && Math.abs(r.s - (o.box.s0 + o.box.s1) * 0.5) < 0.7 && r.x >= o.box.x0 - 0.3 && r.x <= o.box.x1 + 0.3) {
+          o.nearMissed = true;
+          r.bonusScore += 25;
+          ui.message('⚡ CLOSE CALL +25!', 750);
+        }
+        continue;
+      }
       const sideHit = o.kind === 'block' && !(prevBox.x0 < o.box.x1 && prevBox.x1 > o.box.x0);
       if (r.pw.shield > 0) {
         r.pw.shield = 0; r.invulnT = 1.0;
@@ -521,6 +570,12 @@ function step(dt) {
     ui.message(`🏅 Daily challenge done! +${DAILY_REWARD} coins`, 2200);
   }
 
+  // coin combo decay
+  if (r.comboT > 0) {
+    r.comboT -= dt;
+    if (r.comboT <= 0) { r.combo = 0; r.comboMult = 1; }
+  }
+
   // chaser timing
   if (r.introT > 0) r.introT -= dt;
   if (r.stumbleT > 0) {
@@ -531,7 +586,13 @@ function step(dt) {
 
 function takeCoin(c) {
   fx.coinBurst(c.mesh.position);
-  c.taken = true; c.mesh.visible = false; run.coins++;
+  c.taken = true; c.mesh.visible = false;
+  run.combo = (run.combo || 0) + 1;
+  run.comboT = 2.0;
+  run.comboMult = Math.min(5, 1 + Math.floor(run.combo / 6));
+  const coinVal = 1 + (Save.data.upg.coinmult || 0);
+  run.coins += coinVal;
+  if (run.comboMult > 1) run.bonusScore += 10 * (run.comboMult - 1);
   ui.bumpCoins();
   audio.sfx('coin');
 }
@@ -671,9 +732,9 @@ function frame(now) {
     world.update(run.segI, player.root.position);
     tStep = performance.now(); dbg.add('world', tStep - t1);
     placePlayer(dt);
-    const score = Math.floor(run.dist + run.coins * 10);
+    const score = Math.floor(run.dist + run.coins * 10 + (run.bonusScore || 0));
     t1 = performance.now();
-    ui.hud(score, Math.floor(run.dist), run.coins);
+    ui.hud(score, Math.floor(run.dist), run.coins, run.comboMult || 1);
     if (frameNo % 4 === 0) {         // power-up timers: 15 updates a second is plenty
       pwList.length = 0;
       for (const k in run.pw) if (run.pw[k] > 0) pwList.push({ icon: POWER[k].icon, left: run.pw[k], frac: Math.min(1, run.pw[k] / duration(k, Save.data.upg[k])) });

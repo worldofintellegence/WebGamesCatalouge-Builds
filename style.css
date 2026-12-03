@@ -286,3 +286,64 @@ kbd { background: #fff; color: #2a1d33; border-radius: 7px; padding: 1px 7px; fo
 }
 
 .round.lbl.wide { width: auto; min-width: 66px; padding: 0 12px; border-radius: 33px; border-color: var(--edge); }
+
+/* Sunset Canyon 3rd map thumbnail */
+.map.canyon .map-art { background: linear-gradient(180deg, #9333ea 0%, #f97316 58%, #fde68a 100%); }
+.map.canyon .sun { background: #fef08a; box-shadow: 0 0 14px #fbbf24; }
+.map.canyon .hill.a { background: #b45309; }
+.map.canyon .hill.b { background: #9a3412; }
+.map.canyon .path { background: linear-gradient(180deg, #fbbf24, #d97706); }
+
+/* Live Coin Combo Multiplier Pill */
+.combo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f97316, #ef4444);
+  color: #fff;
+  font-family: 'Lilita One', sans-serif;
+  font-size: 14px;
+  letter-spacing: 0.5px;
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
+  border: 2px solid rgba(255, 255, 255, 0.85);
+}
+
+/* Explorer Outfits Strip in Shop */
+.outfit-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.outfit-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  border-radius: 14px;
+  padding: 8px 4px;
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  font-family: 'Nunito', sans-serif;
+}
+
+.outfit-btn.on {
+  border-color: #fbbf24;
+  background: rgba(251, 191, 36, 0.16);
+}
+
+.outfit-btn .swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+}
+
+.outfit-btn span { font-size: 11px; font-weight: 800; }
+.outfit-btn small { font-size: 10px; opacity: 0.82; }

@@ -52,6 +52,7 @@ export class Player {
     const pocket = M(0x56614c, 0.9), boot = M(0x5a3a22, 0.6), sole = M(0x2a1d14, 0.9), glove = M(0x3b2a1e, 0.7);
     const hair = M(0xa9502a, 0.75), brow = M(0x7a3518, 0.8), leather = M(0x6a4528, 0.6), eye = M(0x1d140d, 0.3);
     const buckle = new THREE.MeshStandardMaterial({ color: 0xc9a24a, metalness: 0.85, roughness: 0.3 });
+    this._mats = { shirt, pants, pocket, hair, fabric };
 
     this.root = new THREE.Group();          // placed on the path, faces the running direction (-z)
     this.pose = new THREE.Group();          // tilted for slides / falls
@@ -141,6 +142,18 @@ export class Player {
 
     this.phase = 0;
     scene.add(this.root);
+  }
+
+  setOutfit(outfit) {
+    if (!outfit || !this._mats) return;
+    if (this._mats.shirt.map) this._mats.shirt.map.dispose();
+    if (this._mats.pants.map) this._mats.pants.map.dispose();
+    this._mats.shirt.map = fabric(outfit.shirt);
+    this._mats.shirt.needsUpdate = true;
+    this._mats.pants.map = fabric(outfit.pants);
+    this._mats.pants.needsUpdate = true;
+    this._mats.pocket.color.set(outfit.pants);
+    this._mats.hair.color.set(outfit.trim);
   }
 
   // Swap the primitive explorer for a loaded .glb character (see assets.js). Keeps the primitives if
@@ -368,6 +381,18 @@ export class Chaser {
     this.root.visible = false;
     this.phase = 0;
     scene.add(this.root);
+  }
+
+  setOutfit(outfit) {
+    if (!outfit || !this._mats) return;
+    if (this._mats.shirt.map) this._mats.shirt.map.dispose();
+    if (this._mats.pants.map) this._mats.pants.map.dispose();
+    this._mats.shirt.map = fabric(outfit.shirt);
+    this._mats.shirt.needsUpdate = true;
+    this._mats.pants.map = fabric(outfit.pants);
+    this._mats.pants.needsUpdate = true;
+    this._mats.pocket.color.set(outfit.pants);
+    this._mats.hair.color.set(outfit.trim);
   }
 
   // knuckle gallop: both arms reach nearly together, then both legs push; the body rocks and bounces

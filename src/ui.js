@@ -33,6 +33,10 @@ export class UI {
       const b = e.target.closest('button[data-buy]');
       if (b) { e.stopPropagation(); handlers.buy(b.dataset.buy); }
     });
+    $('outfitList').addEventListener('click', e => {
+      const b = e.target.closest('button[data-outfit]');
+      if (b) { e.stopPropagation(); handlers.outfit(b.dataset.outfit); }
+    });
     $('mapPick').addEventListener('click', e => {
       const b = e.target.closest('button[data-map]');
       if (b) { e.stopPropagation(); handlers.theme(b.dataset.map); }
@@ -69,6 +73,14 @@ export class UI {
 
   shop(s) {
     $('shopBank').textContent = s.bank;
+    if (s.outfits) {
+      $('outfitList').innerHTML = s.outfits.map(o => `
+        <button class="outfit-btn ${o.equipped ? 'on' : ''}" data-outfit="${o.id}">
+          <i class="swatch" style="background:${o.swatch}"></i>
+          <span>${o.name}</span>
+          <small>${o.equipped ? 'Equipped' : o.unlocked ? 'Select' : `🪙 ${o.price}`}</small>
+        </button>`).join('');
+    }
     $('shopList').innerHTML = s.items.map(it => `
       <div class="shop-item">
         <div class="si-icon">${it.icon}</div>
@@ -84,11 +96,19 @@ export class UI {
   }
 
   // only touch the DOM when a number changes (writing text every frame costs layout time)
-  hud(score, distance, coins) {
+  hud(score, distance, coins, comboMult = 1) {
     const h = this.last || (this.last = {});
     if (h.score !== score) { h.score = score; $('hudScore').textContent = score; }
     if (h.distance !== distance) { h.distance = distance; $('hudDist').textContent = `${distance} m`; }
     if (h.coins !== coins) { h.coins = coins; $('hudCoins').textContent = coins; }
+    if (h.comboMult !== comboMult) {
+      h.comboMult = comboMult;
+      const el = $('hudCombo');
+      if (el) {
+        el.classList.toggle('hidden', comboMult <= 1);
+        el.textContent = `🔥 ×${comboMult}`;
+      }
+    }
   }
 
   // active power-ups: icon, seconds left and a shrinking bar
