@@ -5,6 +5,7 @@ const KEYS = {
   ArrowRight: 'right', d: 'right', D: 'right',
   ArrowUp: 'up', w: 'up', W: 'up', ' ': 'up',
   ArrowDown: 'down', s: 'down', S: 'down',
+  Shift: 'rush', e: 'rush', E: 'rush', f: 'rush', F: 'rush',
   p: 'pause', P: 'pause', Escape: 'pause',
 };
 

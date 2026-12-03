@@ -347,3 +347,50 @@ kbd { background: #fff; color: #2a1d33; border-radius: 7px; padding: 1px 7px; fo
 
 .outfit-btn span { font-size: 11px; font-weight: 800; }
 .outfit-btn small { font-size: 10px; opacity: 0.82; }
+
+/* Super Dash Rush Button */
+.rush-btn {
+  position: fixed;
+  right: 16px;
+  bottom: 22px;
+  z-index: 25;
+  min-width: 126px;
+  height: 44px;
+  border-radius: 999px;
+  border: 2.5px solid rgba(255, 255, 255, 0.45);
+  background: rgba(15, 23, 42, 0.65);
+  color: #fff;
+  font-family: 'Lilita One', sans-serif;
+  font-size: 15px;
+  letter-spacing: 0.6px;
+  overflow: hidden;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+  transition: transform 0.15s ease, border-color 0.2s ease;
+}
+
+.rush-btn .rush-fill {
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 0%;
+  background: linear-gradient(90deg, #0ea5e9, #f59e0b);
+  transition: width 0.18s ease;
+}
+
+.rush-btn .rush-txt {
+  position: relative;
+  z-index: 2;
+  padding: 0 14px;
+}
+
+.rush-btn.ready {
+  border-color: #fde047;
+  box-shadow: 0 0 22px rgba(250, 204, 21, 0.75);
+  animation: rushPulse 0.8s infinite alternate;
+}
+
+@keyframes rushPulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.07); }
+}

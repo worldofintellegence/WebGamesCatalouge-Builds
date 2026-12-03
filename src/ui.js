@@ -25,6 +25,7 @@ export class UI {
     on('btnMute2', handlers.mute);
     on('btnHelp', () => $('help').classList.remove('hidden'));
     on('btnQuality', handlers.quality);
+    on('btnRush', handlers.rush);
     on('btnReviveAd', handlers.reviveAd);
     on('btnReviveCoins', handlers.reviveCoins);
     on('btnReviveSkip', handlers.reviveSkip);
@@ -49,6 +50,19 @@ export class UI {
     $('help').classList.add('hidden');
     $('exitAsk').classList.add('hidden');
     $('hud').classList.toggle('hidden', screen === 'scrStart' || screen === 'scrShop');
+    if ($('btnRush')) $('btnRush').classList.toggle('hidden', screen === 'scrStart' || screen === 'scrShop');
+  }
+
+  rush(pct, active = false) {
+    const btn = $('btnRush'), fill = $('rushFill'), txt = $('rushTxt');
+    if (!btn || !fill || !txt) return;
+    const p = Math.min(100, Math.max(0, Math.round(pct)));
+    const key = `${p}_${active ? 1 : 0}`;
+    if (this._lastRush === key) return;
+    this._lastRush = key;
+    fill.style.width = `${p}%`;
+    btn.classList.toggle('ready', p >= 100 && !active);
+    txt.textContent = active ? '🔥 RUSHING!' : p >= 100 ? '⚡ RUSH! [SHIFT]' : `⚡ RUSH ${p}%`;
   }
 
   // quality button: the setting (Auto / Low / Medium / High) and, for Auto, what it picked

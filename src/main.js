@@ -108,7 +108,7 @@ function newRun() {
   player.reset();
   run = {
     segI: 0, s: 2, x: 0, lane: 1, y: 0, vy: 0, slideT: 0, slideQueued: false, jumpBufT: 0, coyoteT: COYOTE_TIME, airJumps: 1,
-    speed: START_SPEED, t: 0, dist: 0, coins: 0, bonusScore: 0, combo: 0, comboT: 0, comboMult: 1, feverT: 0, nextMile: 250, yaw: 0,
+    speed: START_SPEED, t: 0, dist: 0, coins: 0, bonusScore: 0, combo: 0, comboT: 0, comboMult: 1, feverT: 0, rushCharge: 0, rushT: 0, nextMile: 250, yaw: 0,
     stumbleT: 0, introT: 2.6, chaseD: 5.4, falling: false, pendingTurn: null, pendingT: 0,
     dead: false, deadT: 0, reason: '', launch: 0, mult: 1, vel: 0,
     trail: Array.from({ length: TRAIL_N }, () => ({ d: 0, x: 0, y: 0, z: 0, yaw: 0 })), trailHead: 0, trailCount: 0,
@@ -153,6 +153,7 @@ const ui = new UI({
   outfit: id => selectOutfit(id),
   theme: id => setTheme(id),
   quality: () => cycleQuality(),
+  rush: () => triggerRush(),
   mute: () => toggleMute(),
   reviveAd: () => reviveWithAd(),
   reviveCoins: () => reviveWithCoins(),
@@ -255,6 +256,7 @@ new Input((a, src) => {
   if (a === 'left' || a === 'right') sideways(a === 'left' ? 'L' : 'R');
   else if (a === 'up') jump();
   else if (a === 'down') slide();
+  else if (a === 'rush') triggerRush();
 });
 
 // ---------------------------------------------------------------- actions
@@ -405,9 +407,22 @@ function die(reason) {
 }
 
 const PW_COLOR = { magnet: [1, 0.35, 0.3], shield: [0.4, 0.75, 1], boost: [1, 0.85, 0.3] };
+function triggerRush() {
+  if (state !== 'playing' || !run || run.dead || run.rushCharge < 100 || run.rushT > 0) return;
+  run.rushCharge = 0;
+  run.rushT = 3.6;
+  run.pw.boost = Math.max(run.pw.boost, 3.6);
+  run.invulnT = Math.max(run.invulnT, 3.8);
+  fx.powerBurst(tmp2.copy(player.root.position).setY(player.root.position.y + 1), [1, 0.85, 0.25]);
+  fx.shake(0.35);
+  audio.sfx('boost');
+  ui.message('⚡ SUPER TEMPLE RUSH!', 1400);
+}
+
 function activatePower(kind, at) {
   if (at) fx.powerBurst(at, PW_COLOR[kind]);
   run.pw[kind] = duration(kind, Save.data.upg[kind]);
+  run.rushCharge = Math.min(100, (run.rushCharge || 0) + 25);
   run.stats.powers++;
   audio.sfx(kind === 'boost' ? 'boost' : 'power');
   ui.message(`${POWER[kind].icon} ${POWER[kind].name}!`, 1000);
@@ -510,13 +525,27 @@ function step(dt) {
 
   // obstacles (boost and the moment after a shield breaks make you untouchable)
   const cur = world.get(r.segI);
-  if (r.pw.boost <= 0 && r.invulnT <= 0) {
+  if (r.rushT > 0) {
+    r.rushT = Math.max(0, r.rushT - dt);
+    const pb = playerBox(r.x, boxA);
+    for (const o of cur.obstacles) {
+      if (!o.smashed && boxesOverlap(pb, o.box)) {
+        o.smashed = true;
+        r.bonusScore += 30;
+        fx.crash(player.root.position);
+        fx.shake(0.3);
+        audio.sfx('stumble');
+        ui.message('💥 SMASH +30!', 700);
+      }
+    }
+  } else if (r.pw.boost <= 0 && r.invulnT <= 0) {
     const pb = playerBox(r.x, boxA), prevBox = playerBox(prevX, boxB);
     for (const o of cur.obstacles) {
       if (!boxesOverlap(pb, o.box)) {
         if (!o.nearMissed && Math.abs(r.s - (o.box.s0 + o.box.s1) * 0.5) < 0.7 && r.x >= o.box.x0 - 0.3 && r.x <= o.box.x1 + 0.3) {
           o.nearMissed = true;
           r.bonusScore += 25;
+          r.rushCharge = Math.min(100, (r.rushCharge || 0) + 15);
           ui.message('⚡ CLOSE CALL +25!', 750);
         }
         continue;
@@ -612,6 +641,7 @@ function takeCoin(c) {
   const feverMult = run.feverT > 0 ? 2 : 1;
   const coinVal = (1 + (Save.data.upg.coinmult || 0)) * feverMult;
   run.coins += coinVal;
+  run.rushCharge = Math.min(100, (run.rushCharge || 0) + 6);
   if (run.comboMult > 1) run.bonusScore += 10 * (run.comboMult - 1);
   ui.bumpCoins();
   audio.sfx('coin');
@@ -755,6 +785,7 @@ function frame(now) {
     const score = Math.floor(run.dist + run.coins * 10 + (run.bonusScore || 0));
     t1 = performance.now();
     ui.hud(score, Math.floor(run.dist), run.coins, run.comboMult || 1);
+    ui.rush(run.rushCharge || 0, (run.rushT || 0) > 0);
     if (frameNo % 4 === 0) {         // power-up timers: 15 updates a second is plenty
       pwList.length = 0;
       for (const k in run.pw) if (run.pw[k] > 0) pwList.push({ icon: POWER[k].icon, left: run.pw[k], frac: Math.min(1, run.pw[k] / duration(k, Save.data.upg[k])) });
