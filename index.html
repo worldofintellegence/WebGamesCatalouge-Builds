@@ -146,7 +146,7 @@
             <span class="play-label">PLAY NOW</span>
           </button>
 
-          <div class="menu-secondary-row">
+          <div class="menu-secondary-row" style="grid-template-columns: repeat(5, 1fr)">
             <button class="menu-circle-btn" id="btnOpenLevels" title="Select Level">
               <span class="btn-emoji">📋</span>
               <span class="btn-caption">LEVELS</span>
@@ -165,6 +165,11 @@
             <button class="menu-circle-btn" id="btnMenuSound" title="Toggle Sound">
               <span class="btn-emoji" id="menuSoundIcon">🔊</span>
               <span class="btn-caption">SOUND</span>
+            </button>
+
+            <button class="menu-circle-btn" id="btnExitGame" title="Exit Game" aria-label="Exit Game">
+              <span class="btn-emoji">🚪</span>
+              <span class="btn-caption">EXIT</span>
             </button>
           </div>
         </div>
@@ -368,5 +373,23 @@
 
   <!-- Game Logic -->
   <script src="js/draw-the-road.js"></script>
+
+  <!-- Exit back to the CIEL games portal (closes the portal's game window, or goes back when opened on its own) -->
+  <script>
+    (function () {
+      var btn = document.getElementById('btnExitGame');
+      if (!btn) return;
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ action: 'closeModal', type: 'GAME_ENDED' }, '*');
+            return;
+          }
+        } catch (err) { /* ignore */ }
+        if (history.length > 1) history.back(); else window.close();
+      });
+    })();
+  </script>
 </body>
 </html>
