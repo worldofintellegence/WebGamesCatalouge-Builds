@@ -193,6 +193,10 @@
             <button class="icon-action-btn" id="btnSettings" title="Settings" aria-label="Settings">
               <span class="action-icon">⚙️</span>
             </button>
+
+            <button class="icon-action-btn" id="btnExitGame" title="Exit Game" aria-label="Exit Game">
+              <span class="action-icon">🚪</span>
+            </button>
           </div>
         </div>
       </div>
@@ -349,5 +353,23 @@
 
   <!-- Main Game Engine -->
   <script src="js/gift-wrapped.js"></script>
+
+  <!-- Exit back to the CIEL games portal (closes the portal's game window, or goes back when opened on its own) -->
+  <script>
+    (function () {
+      var btn = document.getElementById('btnExitGame');
+      if (!btn) return;
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ action: 'closeModal', type: 'GAME_ENDED' }, '*');
+            return;
+          }
+        } catch (err) { /* ignore */ }
+        if (history.length > 1) history.back(); else window.close();
+      });
+    })();
+  </script>
 </body>
 </html>
