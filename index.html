@@ -153,6 +153,11 @@
               <span>Fullscreen</span>
             </button>
           </div>
+
+          <button class="menu-sub-btn" id="btnExitGame" aria-label="Exit Game">
+            <span>🚪</span>
+            <span>Exit Game</span>
+          </button>
         </div>
       </div>
     </section>
@@ -281,5 +286,23 @@
 
   <!-- Main Game Engine Script -->
   <script src="js/hidden-pigeon.js"></script>
+
+  <!-- Exit back to the CIEL games portal (closes the portal's game window, or goes back when opened on its own) -->
+  <script>
+    (function () {
+      var btn = document.getElementById('btnExitGame');
+      if (!btn) return;
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ action: 'closeModal', type: 'GAME_ENDED' }, '*');
+            return;
+          }
+        } catch (err) { /* ignore */ }
+        if (history.length > 1) history.back(); else window.close();
+      });
+    })();
+  </script>
 </body>
 </html>
